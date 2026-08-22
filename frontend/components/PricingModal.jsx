@@ -21,7 +21,7 @@ export default function PricingModal({ subscriptionTier = "free", children }) {
         {children}
       </DialogTrigger>
 
-      <DialogContent className="p-8 pt-4 sm:max-w-4xl">
+      <DialogContent className="w-[95vw] p-4 pt-10 sm:p-8 sm:pt-4 sm:max-w-4xl max-h-[90dvh] overflow-y-auto rounded-xl [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
         <DialogTitle />
         <div>
           <PricingSection

@@ -17,8 +17,8 @@ import Link from 'next/link';
 export default function PricingSection({ subscriptionTier = 'free' }) {
   return (
     <div className="max-w-6xl mx-auto">
-      <div className="mb-16">
-        <h2 className="text-5xl md:text-6xl font-bold mb-4">Simple Pricing</h2>
+      <div className="mb-6 md:mb-12">
+        <h2 className="text-3xl md:text-6xl font-bold mb-4">Simple Pricing</h2>
         <p className="text-xl text-stone-600 font-light">
           Start for free. Upgrade to become a master chef.
         </p>
@@ -28,8 +28,8 @@ export default function PricingSection({ subscriptionTier = 'free' }) {
         {/* Free Plan */}
         <Card className="border-2 border-stone-200 bg-white">
           <CardHeader>
-            <CardTitle className="text-3xl font-bold">Sous Chef</CardTitle>
-            <div className="text-5xl font-bold text-stone-900">
+            <CardTitle className="text-2xl md:text-3xl font-bold">Sous Chef</CardTitle>
+            <div className="text-4xl md:text-5xl font-bold text-stone-900">
               $0
               <span className="text-lg font-normal text-stone-400">/mo</span>
             </div>
@@ -39,14 +39,14 @@ export default function PricingSection({ subscriptionTier = 'free' }) {
           </CardHeader>
 
           <CardContent>
-            <ul className="space-y-4">
+            <ul className="space-y-2 md:space-y-4">
               {[
                 '10 pantry scans per month',
                 '5 AI meal recommendations',
                 'Standard support',
                 'Standard Recipes',
               ].map((item, i) => (
-                <li key={i} className="flex gap-3 text-stone-700">
+                <li key={i} className="text-sm md:text-base flex gap-3 text-stone-700">
                   <Check className="h-5 w-5 shrink-0 mt-0.5 text-stone-400" />
                   <span>{item}</span>
                 </li>
@@ -73,8 +73,8 @@ export default function PricingSection({ subscriptionTier = 'free' }) {
           </Badge>
 
           <CardHeader>
-            <CardTitle className="text-3xl font-bold text-orange-900">Head Chef</CardTitle>
-            <div className="text-5xl font-bold text-orange-600">
+            <CardTitle className="text-2xl md:text-3xl font-bold text-orange-900">Head Chef</CardTitle>
+            <div className="text-4xl md:text-5xl font-bold text-orange-600">
               $7.99
               <span className="text-lg font-normal text-orange-400">/mo</span>
             </div>
@@ -84,7 +84,7 @@ export default function PricingSection({ subscriptionTier = 'free' }) {
           </CardHeader>
 
           <CardContent>
-            <ul className="space-y-4">
+            <ul className="space-y-2 md:space-y-4">
               {[
                 'Unlimited pantry scans',
                 'Unlimited AI recipes',
@@ -93,7 +93,7 @@ export default function PricingSection({ subscriptionTier = 'free' }) {
                 "Chef's Tips & Tricks",
                 'Ingredient Substitutions',
               ].map((item, i) => (
-                <li key={i} className="flex gap-3 text-orange-950">
+                <li key={i} className="text-sm md:text-base flex gap-3 text-orange-950">
                   <Badge className="bg-orange-200 p-1 rounded-full h-6 w-6 flex items-center justify-center border-none">
                     <Check className="h-4 w-4 text-orange-700" />
                   </Badge>
