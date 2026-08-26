@@ -57,18 +57,18 @@ export function getCategoryEmoji(category) {
   const emojiMap = {
     Beef: '🥩',
     Chicken: '🍗',
-    Dessert: '🍰',
+    Dessert: '🧁',
     Lamb: '🍖',
-    Miscellaneous: '🍴',
+    Miscellaneous: '🍽️',
     Pasta: '🍝',
     Pork: '🥓',
-    Seafood: '🦐',
+    Seafood: '🦞',
     Side: '🥗',
     Starter: '🥟',
-    Vegan: '🥬',
-    Vegetarian: '🥕',
-    Breakfast: '🍳',
-    Goat: '🐐',
+    Vegan: '🌱',
+    Vegetarian: '🥦',
+    Breakfast: '🥞',
+    Goat: '🥘',
   };
   return emojiMap[category] || '🍽️';
 }

@@ -1,4 +1,5 @@
 import React from "react";
+import { cookies } from "next/headers";
 import { Globe, ArrowRight, Flame } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
@@ -10,11 +11,16 @@ import {
   getAreas,
 } from "@/actions/mealdb.actions";
 import { getCategoryEmoji, getCountryFlag } from "@/lib/data";
+import CountryCuisine from "@/components/CountryCuisine";
+
 
 export default async function DashboardPage() {
   // Fetch data server-side
-  const recipeData = await getRecipeOfTheDay();
-  const categoriesData = await getCategories();
+  const cookieStore = await cookies();
+  const isVegMode = cookieStore.get("vegMode")?.value === "true";
+
+  const recipeData = await getRecipeOfTheDay(isVegMode);
+  const categoriesData = await getCategories(isVegMode);
   const areasData = await getAreas();
 
   const recipeOfTheDay = recipeData?.recipe;
@@ -56,9 +62,7 @@ export default async function DashboardPage() {
             </div>
 
             <Link
-              href={`/recipe?cook=${encodeURIComponent(
-                recipeOfTheDay.strMeal
-              )}`}
+              href={`/recipe?cook=${encodeURIComponent(recipeOfTheDay.strMeal)}`}
             >
               <div className="relative bg-white border-2 border-stone-900 overflow-hidden hover:border-orange-600 hover:shadow-lg transition-all duration-300 group cursor-pointer">
                 <div className="grid md:grid-cols-2 gap-0">
@@ -165,28 +169,9 @@ export default async function DashboardPage() {
               Travel the globe through food
             </p>
           </div>
-
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {Array.from(new Map(areas.map((area) => [area.strCountry, area])).values()).map((area) => (
-              <Link
-                key={area.strCountry}
-                href={`/recipes/cuisine/${area.strCountry
-                  .toLowerCase()
-                  .replace(/\s+/g, "-")}`}
-              >
-                <div className="bg-stone-50 p-5 border-2 border-stone-200 hover:border-orange-600 hover:shadow-lg transition-all group cursor-pointer">
-                  <div className="flex items-center gap-3">
-                    <span className="text-3xl">
-                      {getCountryFlag(area.strCountry)}
-                    </span>
-                    <span className="font-bold text-stone-900 group-hover:text-orange-600 transition-colors text-sm">
-                      {area.strCountry}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            ))}
-          </div>
+          <CountryCuisine 
+            areas={Array.from(new Map(areas.map((area) => [area.strCountry, area])).values())} 
+          />
         </section>
       </div>
     </div>

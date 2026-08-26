@@ -36,10 +36,17 @@ function RecipeContent() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const recipeName = searchParams.get("cook");
+  const [isVegetarian, setIsVegetarian] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
 
   const [recipe, setRecipe] = useState(null);
   const [recipeId, setRecipeId] = useState(null);
   const [isSaved, setIsSaved] = useState(false);
+
+  useEffect(() => {
+    setIsVegetarian(document.cookie.includes("vegMode=true"));
+    setIsMounted(true);
+  }, []);
 
   // Get or generate recipe
   const {
@@ -64,12 +71,13 @@ function RecipeContent() {
 
   // Fetch recipe on mount
   useEffect(() => {
-    if (recipeName && !recipe) {
+    if (isMounted && recipeName && !recipe) {
       const formData = new FormData();
       formData.append("recipeName", recipeName);
+      formData.append("isVegetarian", String(isVegetarian));
       fetchRecipe(formData);
     }
-  }, [recipeName]);
+  }, [isMounted, recipeName, isVegetarian, recipe]);
 
   // Update recipe when data arrives
   useEffect(() => {

@@ -1,4 +1,4 @@
-import HowToCookModal from '@/components/HowToCookModal'
+import HowToCookModal, {VegModeToggle} from '@/components/HowToCookModal'
 import PricingModal from '@/components/PricingModal'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -51,6 +51,7 @@ const Header = async() => {
             {/* Action Buttons */}
             <div className="flex items-center space-x-4">
                 <HowToCookModal />
+                <VegModeToggle />
 
                 <Show when="signed-in">
                     {/* Pricing Modal with Built-in Trigger */}

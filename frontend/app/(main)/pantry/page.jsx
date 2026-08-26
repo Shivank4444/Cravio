@@ -11,11 +11,46 @@ import { toast } from 'sonner';
 import AddToPantryModal from '@/components/AddToPantryModal';
 import PricingModal from '@/components/PricingModal';
 
+const nonVegetarianKeywords = [
+  'chicken',
+  'mutton',
+  'lamb',
+  'beef',
+  'pork',
+  'fish',
+  'salmon',
+  'tuna',
+  'shrimp',
+  'prawn',
+  'seafood',
+  'oyster sauce',
+  'fish sauce',
+  'anchovy',
+  'gelatin',
+  'lard',
+  'bone broth',
+  'meat broth',
+  'meat stock',
+  'chicken stock',
+  'beef stock',
+];
+
+function isItemNonVeg(name) {
+  const lowerName = name.toLowerCase();
+  return nonVegetarianKeywords.some((keyword) => {
+    const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+    return regex.test(lowerName);
+  });
+}
+
 export default function PantryPage() {
   const [items, setItems] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [editValues, setEditValues] = useState({ name: '', quantity: '' });
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [isVegetarian, setIsVegetarian] = useState(false);
+
+  const visibleItems = items.filter((item) => (isVegetarian ? !isItemNonVeg(item.name) : true));
 
   // Fetch pantry items
   const { loading: loadingItems, data: itemsData, fn: fetchItems } = useFetch(getPantryItems);
@@ -25,6 +60,14 @@ export default function PantryPage() {
 
   // Update item
   const { loading: updating, data: updateData, fn: updateItem } = useFetch(updatePantryItem);
+
+  useEffect(() => {
+    setIsVegetarian(document.cookie.includes('vegMode=true'));
+    const interval = setInterval(() => {
+      setIsVegetarian(document.cookie.includes('vegMode=true'));
+    }, 500);
+    return () => clearInterval(interval);
+  }, []);
 
   // Load items on mount
   useEffect(() => {
@@ -153,7 +196,7 @@ export default function PantryPage() {
         </div>
 
         {/* Quick Action Card - Find Recipes */}
-        {items.length > 0 && (
+        {visibleItems.length > 0 && (
           <Link href="/pantry/recipes" className="block mb-8">
             <div className="bg-linear-to-br from-green-600 to-emerald-500 text-white p-6 border-2 border-emerald-700 hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer group">
               <div className="flex items-center gap-4">
@@ -163,12 +206,12 @@ export default function PantryPage() {
                 <div className="flex-1">
                   <h3 className="font-bold text-xl mb-1">What Can I Cook Today?</h3>
                   <p className="text-green-100 text-sm font-light">
-                    Get AI-powered recipe suggestions from your {items.length} ingredients
+                    Get AI-powered recipe suggestions from your {visibleItems.length} ingredients
                   </p>
                 </div>
                 <div className="hidden sm:block">
                   <Badge className="bg-white/20 text-white border-2 border-white/30 font-bold uppercase tracking-wide">
-                    {items.length} items
+                    {visibleItems.length} items
                   </Badge>
                 </div>
               </div>
@@ -185,7 +228,7 @@ export default function PantryPage() {
         )}
 
         {/* Pantry Items Grid */}
-        {!loadingItems && items.length > 0 && (
+        {!loadingItems && visibleItems.length > 0 && (
           <div>
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-2xl font-bold text-stone-900">Your Ingredients</h2>
@@ -193,12 +236,12 @@ export default function PantryPage() {
                 variant="outline"
                 className="text-stone-600 border-2 border-stone-900 font-bold uppercase tracking-wide"
               >
-                {items.length} {items.length === 1 ? 'item' : 'items'}
+                {visibleItems.length} {visibleItems.length === 1 ? 'item' : 'items'}
               </Badge>
             </div>
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {items.map((item) => (
+              {visibleItems.map((item) => (
                 <div
                   key={item.documentId}
                   className="bg-white p-5 border-2 border-stone-200 hover:border-orange-600 hover:shadow-lg transition-all"
@@ -286,15 +329,18 @@ export default function PantryPage() {
         )}
 
         {/* Empty State */}
-        {!loadingItems && items.length === 0 && (
+        {!loadingItems && visibleItems.length === 0 && (
           <div className="bg-white p-12 text-center border-2 border-dashed border-stone-200">
             <div className="bg-orange-50 w-20 h-20 border-2 border-orange-200 flex items-center justify-center mx-auto mb-6">
               <Package className="w-10 h-10 text-orange-600" />
             </div>
-            <h3 className="text-2xl font-bold text-stone-900 mb-2">Your Pantry is Empty</h3>
+            <h3 className="text-2xl font-bold text-stone-900 mb-2">
+              {items.length > 0 ? 'No Vegetarian Items' : 'Your Pantry is Empty'}
+            </h3>
             <p className="text-stone-600 mb-8 max-w-md mx-auto font-light">
-              Start by scanning your pantry with AI or adding ingredients manually to discover
-              amazing recipes!
+              {items.length > 0
+                ? 'Your pantry items are currently hidden because Veg Mode is ON.'
+                : 'Start by scanning your pantry with AI or adding ingredients manually to discover amazing recipes!'}
             </p>
             <Button
               onClick={() => setIsModalOpen(true)}

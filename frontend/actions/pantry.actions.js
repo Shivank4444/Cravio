@@ -4,12 +4,37 @@ import { checkUser } from '@/lib/checkUser';
 import { GoogleGenAI } from '@google/genai';
 import { freePantryScans, proTierLimit } from '@/lib/arcjet';
 import { request } from '@arcjet/next';
+import { cookies } from 'next/headers';
 
 const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337';
 const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const genAI = new GoogleGenAI(GEMINI_API_KEY);
+
+const nonVegetarianKeywords = [
+        "chicken",
+        "mutton",
+        "lamb",
+        "beef",
+        "pork",
+        "fish",
+        "salmon",
+        "tuna",
+        "shrimp",
+        "prawn",
+        "seafood",
+        "oyster sauce",
+        "fish sauce",
+        "anchovy",
+        "gelatin",
+        "lard",
+        "bone broth",
+        "meat broth",
+        "meat stock",
+        "chicken stock",
+        "beef stock",
+      ];
 
 // Scan image with Gemini Vision
 export async function scanPantryImage(formData) {
@@ -136,13 +161,34 @@ export async function saveToPantry(formData) {
     const ingredientsJson = formData.get('ingredients');
     const ingredients = JSON.parse(ingredientsJson);
 
+    const cookieStore = await cookies();
+    const isVegetarian = cookieStore.get('vegMode')?.value === 'true';
+
     if (!ingredients || ingredients.length === 0) {
       throw new Error('No ingredients to save');
     }
 
+    let ingredientsToSave = ingredients;
+
+    if (isVegetarian) {
+      ingredientsToSave = ingredients.filter((ingredient) => {
+        const name = ingredient.name.toLowerCase();
+
+        return !nonVegetarianKeywords.some((keyword) =>
+          name.includes(keyword)
+        );
+      });
+    }
+
+    if (ingredientsToSave.length === 0) {
+      throw new Error(
+        'No vegetarian ingredients found to add to your pantry.'
+      );
+    }
+
     // Create pantry items in Strapi
     const savedItems = [];
-    for (const ingredient of ingredients) {
+    for (const ingredient of ingredientsToSave) {
       const response = await fetch(`${STRAPI_URL}/api/pantry-items`, {
         method: 'POST',
         headers: {
@@ -187,9 +233,27 @@ export async function addPantryItemManually(formData) {
     const name = formData.get('name');
     const quantity = formData.get('quantity');
 
+    const cookieStore = await cookies();
+    const isVegetarian = cookieStore.get('vegMode')?.value === 'true';
+
     if (!name || !quantity) {
       throw new Error('Name and quantity are required');
     }
+
+    if (isVegetarian) {
+      const lowerName = name.toLowerCase();
+
+      const isNonVegetarian = nonVegetarianKeywords.some(
+        (keyword) => lowerName.includes(keyword)
+      );
+
+      if (isNonVegetarian) {
+        throw new Error(
+          `"${name}" cannot be added while Veg Mode is ON.`
+        );
+      }
+    }
+    console.log("VEG MODE:", formData.get("isVegetarian"));
 
     const response = await fetch(`${STRAPI_URL}/api/pantry-items`, {
       method: 'POST',
@@ -305,6 +369,23 @@ export async function updatePantryItem(formData) {
     const itemId = formData.get('itemId');
     const name = formData.get('name');
     const quantity = formData.get('quantity');
+
+    const cookieStore = await cookies();
+    const isVegetarian = cookieStore.get('vegMode')?.value === 'true';
+
+    if (isVegetarian && name) {
+      const lowerName = name.toLowerCase();
+
+      const isNonVegetarian = nonVegetarianKeywords.some(
+        (keyword) => lowerName.includes(keyword)
+      );
+
+      if (isNonVegetarian) {
+        throw new Error(
+          `"${name}" cannot be used while Veg Mode is ON.`
+        );
+      }
+    }
 
     const response = await fetch(`${STRAPI_URL}/api/pantry-items/${itemId}`, {
       method: 'PUT',

@@ -36,7 +36,7 @@ export default function RootLayout({ children }) {
                   />
                 </div>
               <p className='text-stone-500 text-sm'>
-                Crafted with ❤️ by Shivank
+                2026 Cravio • Privacy • Terms
               </p>
             </div>
           </footer>

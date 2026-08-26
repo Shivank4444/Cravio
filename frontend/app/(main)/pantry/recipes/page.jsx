@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowLeft,
   ChefHat,
@@ -19,6 +19,15 @@ import RecipeCard from "@/components/RecipeCard";
 import PricingModal from "@/components/PricingModal";
 
 export default function PantryRecipesPage() {
+  const [isVegetarian, setIsVegetarian] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    const isVeg = document.cookie.includes("vegMode=true");
+    setIsVegetarian(isVeg);
+    setIsMounted(true);
+  }, []);
+
   const {
     loading,
     data: recipesData,
@@ -29,8 +38,17 @@ export default function PantryRecipesPage() {
 
   // Load suggestions on mount
   useEffect(() => {
-    fetchSuggestions();
-  }, []);
+    const formData = new FormData();
+
+    if (!isMounted) return;
+
+    formData.append(
+      "isVegetarian",
+      String(isVegetarian)
+    );
+
+    fetchSuggestions(formData);
+  }, [isVegetarian, isMounted]);
 
   const recipes = recipesData?.recipes || [];
   const ingredientsUsed = recipesData?.ingredientsUsed || "";
@@ -140,7 +158,14 @@ export default function PantryRecipesPage() {
             {/* Refresh Button */}
             <div className="mt-8 text-center">
               <Button
-                onClick={() => fetchSuggestions(new FormData())}
+                onClick={() => {
+                  const formData = new FormData();
+                  formData.append(
+                    "isVegetarian",
+                    String(isVegetarian)
+                  );
+                  fetchSuggestions(formData);
+                }}
                 variant="outline"
                 className="border-2 border-stone-900 hover:bg-stone-900 hover:text-white gap-2"
                 disabled={loading}

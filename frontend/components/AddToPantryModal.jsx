@@ -80,6 +80,10 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
 
     const formData = new FormData();
     formData.append("ingredients", JSON.stringify(scannedIngredients));
+
+    const isVegetarian = localStorage.getItem("vegMode") === "true";
+    formData.append("isVegetarian", String(isVegetarian));
+
     await saveScannedItems(formData);
   };
 
@@ -112,6 +116,10 @@ export default function AddToPantryModal({ isOpen, onClose, onSuccess }) {
     const formData = new FormData();
     formData.append("name", manualItem.name);
     formData.append("quantity", manualItem.quantity);
+
+    const isVegetarian = localStorage.getItem("vegMode") === "true";
+    formData.append("isVegetarian", String(isVegetarian));
+
     await addManualItem(formData);
   };
 

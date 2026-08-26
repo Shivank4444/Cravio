@@ -4,6 +4,7 @@ import { checkUser } from '@/lib/checkUser';
 import { GoogleGenAI } from '@google/genai';
 import { freeMealRecommendations, proTierLimit } from '@/lib/arcjet';
 import { request } from '@arcjet/next';
+import { cookies } from 'next/headers';
 
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 const STRAPI_URL = process.env.NEXT_PUBLIC_STRAPI_URL || 'http://localhost:1337';
@@ -11,6 +12,32 @@ const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN;
 const UNSPLASH_ACCESS_KEY = process.env.UNSPLASH_ACCESS_KEY;
 
 const genAI = new GoogleGenAI(GEMINI_API_KEY);
+
+const nonVegetarianKeywords = [
+        "chicken",
+        "mutton",
+        "lamb",
+        "beef",
+        "pork",
+        "fish",
+        "salmon",
+        "tuna",
+        "shrimp",
+        "prawn",
+        "seafood",
+        "oyster sauce",
+        "fish sauce",
+        "anchovy",
+        "egg",
+        "eggs",
+        "gelatin",
+        "lard",
+        "bone broth",
+        "meat broth",
+        "meat stock",
+        "chicken stock",
+        "beef stock",
+      ];
 
 // Helper function to normalize recipe title
 function normalizeTitle(title) {
@@ -74,6 +101,8 @@ export async function getOrGenerateRecipe(formData) {
     if (!recipeName) {
       throw new Error('Recipe name is required');
     }
+    const cookieStore = await cookies();
+    const isVegetarian = cookieStore.get("vegMode")?.value === "true";
 
     // Normalize the title (e.g., "apple cake" → "Apple Cake")
     const normalizedTitle = normalizeTitle(recipeName);
@@ -82,10 +111,11 @@ export async function getOrGenerateRecipe(formData) {
     const isPro = user.subscriptionTier === 'pro';
 
     // Step 1: Check if recipe already exists in DB (case-insensitive search)
+    const vegetarianFilter = isVegetarian ? "&filters[isVegetarian][$eq]=true" : "";
     const searchResponse = await fetch(
       `${STRAPI_URL}/api/recipes?filters[title][$eqi]=${encodeURIComponent(
         normalizedTitle,
-      )}&populate=*`,
+      )}${vegetarianFilter}&populate=*`,
       {
         headers: {
           Authorization: `Bearer ${STRAPI_API_TOKEN}`,
@@ -132,9 +162,21 @@ export async function getOrGenerateRecipe(formData) {
     // Step 2: Recipe doesn't exist, generate with Gemini
     console.log('🤖 Recipe not found, generating with Gemini...');
 
+    const vegetarianInstruction = isVegetarian
+      ? `
+    *** VEGETARIAN MODE ENABLED ***
+    Make this recipe 100% vegetarian. 
+    - ABSOLUTELY NO meat, poultry, seafood, gelatin, animal broths, or eggs.
+    - Autonomously substitute any eggs or gelatin with plant-based alternatives (e.g., agar-agar, cornstarch, aquafaba) to perfectly maintain the original flavor and texture.
+    - VOCABULARY LOCK: Do NOT use the words "egg" or "gelatin" anywhere in your JSON response. Use terms like "aquafaba", "agar-agar", or "binding agent" instead.
+    `
+      : "";
+
 
     const prompt = `
       You are a professional chef and recipe expert. Generate a detailed recipe for: "${normalizedTitle}"
+
+      ${vegetarianInstruction}
 
       CRITICAL: The "title" field MUST be EXACTLY: "${normalizedTitle}" (no changes, no additions like "Classic" or "Easy")
 
@@ -142,6 +184,7 @@ export async function getOrGenerateRecipe(formData) {
       {
         "title": "${normalizedTitle}",
         "description": "Brief 2-3 sentence description of the dish",
+        "isVegetarian": ${isVegetarian},
         "category": "Must be ONE of these EXACT values: breakfast, lunch, dinner, snack, dessert",
         "cuisine": "Must be ONE of these EXACT values: italian, chinese, mexican, indian, american, thai, japanese, mediterranean, french, korean, vietnamese, spanish, greek, turkish, moroccan, brazilian, caribbean, middle-eastern, british, german, portuguese, other",
         "prepTime": "Time in minutes (number only)",
@@ -225,6 +268,31 @@ export async function getOrGenerateRecipe(formData) {
     // FORCE the title to be our normalized version
     recipeData.title = normalizedTitle;
 
+    if (isVegetarian) {
+      const ingredientsText = JSON.stringify(
+        recipeData.ingredients || []
+      ).toLowerCase();
+
+      const instructionsText = JSON.stringify(
+        recipeData.instructions || []
+      ).toLowerCase();
+
+      const recipeText = `${ingredientsText} ${instructionsText}`;
+
+      const hasNonVegetarianIngredient = nonVegetarianKeywords.some((keyword) => {
+        const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+        return regex.test(recipeText);
+      });
+
+      if (hasNonVegetarianIngredient) {
+        throw new Error(
+          "The generated recipe contains a non-vegetarian ingredient. Please try again."
+        );
+      }
+    }
+
+    recipeData.isVegetarian = isVegetarian;
+
     // Validate and sanitize category
     const validCategories = ['breakfast', 'lunch', 'dinner', 'snack', 'dessert'];
     const category = validCategories.includes(recipeData.category?.toLowerCase())
@@ -271,6 +339,7 @@ export async function getOrGenerateRecipe(formData) {
         description: recipeData.description,
         cuisine,
         category,
+        isVegetarian,
         ingredients: recipeData.ingredients,
         instructions: recipeData.instructions,
         prepTime: Number(recipeData.prepTime),
@@ -311,6 +380,7 @@ export async function getOrGenerateRecipe(formData) {
         ...recipeData,
         title: normalizedTitle,
         category,
+        isVegetarian: recipeData.isVegetarian,
         cuisine,
         imageUrl: imageUrl || '',
       },
@@ -462,12 +532,15 @@ export async function removeRecipeFromCollection(formData) {
 }
 
 // Get recipes based on pantry ingredients
-export async function getRecipesByPantryIngredients() {
+export async function getRecipesByPantryIngredients(formData) {
   try {
     const user = await checkUser();
     if (!user) {
       throw new Error('User not authenticated');
     }
+
+    const cookieStore = await cookies();
+    const isVegetarian = cookieStore.get("vegMode")?.value === "true";
 
     // ✅ ARCJET RATE LIMIT CHECK
     const isPro = user.subscriptionTier === 'pro';
@@ -516,12 +589,44 @@ export async function getRecipesByPantryIngredients() {
       };
     }
 
-    const ingredients = pantryData.data.map((item) => item.name).join(', ');
+    let availableItems = pantryData.data.map((item) => item.name);
+
+    if (isVegetarian) {
+      availableItems = availableItems.filter((itemName) => {
+        const textToCheck = itemName.toLowerCase();
+        const hasMeat = nonVegetarianKeywords.some((keyword) => {
+          const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+          return regex.test(textToCheck);
+        });
+        return !hasMeat;
+      });
+    }
+
+    const ingredients = availableItems.join(', ');
+
+    if (ingredients.length === 0) {
+      return {
+        success: false,
+        message: 'Your pantry only contains non-vegetarian items. Turn off Veg Mode or add plant-based ingredients!',
+      };
+    }
 
     console.log('🥘 Finding recipes for ingredients:', ingredients);
 
+    const vegetarianInstruction = isVegetarian
+        ? `
+      *** VEGETARIAN MODE ENABLED ***
+      Make this recipe 100% vegetarian. 
+      - ABSOLUTELY NO meat, poultry, seafood, gelatin, animal broths, or eggs.
+      - Autonomously substitute any eggs or gelatin with plant-based alternatives (e.g., agar-agar, cornstarch, aquafaba) to perfectly maintain the original flavor and texture.
+      - VOCABULARY LOCK: Do NOT use the words "egg" or "gelatin" anywhere in your JSON response. Use terms like "aquafaba", "agar-agar", or "binding agent" instead.
+      `
+        : "";
+
     const prompt = `
       You are a professional chef. Given these available ingredients: ${ingredients}
+
+      ${vegetarianInstruction}
 
       Suggest 5 recipes that can be made primarily with these ingredients. It's okay if the recipes need 1-2 common pantry staples (salt, pepper, oil, etc.) that aren't listed.
 
@@ -564,6 +669,19 @@ export async function getRecipesByPantryIngredients() {
     } catch (parseError) {
       console.error('Failed to parse Gemini response:', text);
       throw new Error('Failed to generate recipe suggestions. Please try again.');
+    }
+    
+    if (isVegetarian) {
+      recipeSuggestions = recipeSuggestions.filter((recipe) => {
+        const textToCheck = JSON.stringify(recipe).toLowerCase();
+        
+        const hasMeat = nonVegetarianKeywords.some((keyword) => {
+          const regex = new RegExp(`\\b${keyword}\\b`, 'i');
+          return regex.test(textToCheck);
+        });
+
+        return !hasMeat; // Only keep it if it doesn't have meat
+      });
     }
 
     return {

@@ -47,13 +47,7 @@
     },
     "category": {
       "type": "enumeration",
-      "enum": [
-        "breakfast",
-        "lunch",
-        "dinner",
-        "snack",
-        "dessert"
-      ]
+      "enum": ["breakfast", "lunch", "dinner", "snack", "dessert"]
     },
     "ingredients": {
       "type": "json",
@@ -100,6 +94,10 @@
       "relation": "oneToMany",
       "target": "api::saved-recipe.saved-recipe",
       "mappedBy": "recipe"
+    },
+    "isVegetarian": {
+      "type": "boolean",
+      "default": false
     }
   }
 }
