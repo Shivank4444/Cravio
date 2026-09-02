@@ -47,7 +47,13 @@
     },
     "category": {
       "type": "enumeration",
-      "enum": ["breakfast", "lunch", "dinner", "snack", "dessert"]
+      "enum": [
+        "breakfast",
+        "lunch",
+        "dinner",
+        "snack",
+        "dessert"
+      ]
     },
     "ingredients": {
       "type": "json",
@@ -58,7 +64,7 @@
       "required": true
     },
     "imageUrl": {
-      "type": "string"
+      "type": "text"
     },
     "isPublic": {
       "type": "boolean",

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useState, Suspense, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import {
   ArrowLeft,
@@ -38,6 +38,8 @@ function RecipeContent() {
   const recipeName = searchParams.get("cook");
   const [isVegetarian, setIsVegetarian] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
+  const [smartPreferences, setSmartPreferences] = useState(null);
+  const ingredientsRef = useRef(null);
 
   const [recipe, setRecipe] = useState(null);
   const [recipeId, setRecipeId] = useState(null);
@@ -45,7 +47,52 @@ function RecipeContent() {
 
   useEffect(() => {
     setIsVegetarian(document.cookie.includes("vegMode=true"));
+
+    const isSmartRecipe = searchParams.get("smart") === "true";
+
+    if (isSmartRecipe) {
+      const savedPreferences =
+        sessionStorage.getItem("smartPlanPreferences");
+
+      if (savedPreferences) {
+        setSmartPreferences(
+          JSON.parse(savedPreferences)
+        );
+      }
+    }
+
     setIsMounted(true);
+  }, [searchParams]);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const ingredients = ingredientsRef.current;
+
+      if (!ingredients) return;
+
+      const scrollPosition =
+        window.scrollY + window.innerHeight;
+
+      const documentHeight =
+        document.documentElement.scrollHeight;
+
+      // When page reaches bottom → ingredients go bottom
+      if (scrollPosition >= documentHeight - 10) {
+        ingredients.scrollTop =
+          ingredients.scrollHeight;
+      }
+
+      // When page reaches top → ingredients go top
+      if (window.scrollY <= 10) {
+        ingredients.scrollTop = 0;
+      }
+    };
+
+    window.addEventListener("scroll", handleScroll);
+
+    return () => {
+      window.removeEventListener("scroll", handleScroll);
+    };
   }, []);
 
   // Get or generate recipe
@@ -71,13 +118,21 @@ function RecipeContent() {
 
   // Fetch recipe on mount
   useEffect(() => {
-    if (isMounted && recipeName && !recipe) {
+    if (isMounted && recipeName && !recipe && 
+      (searchParams.get("smart") !== "true" || smartPreferences)) {
+        
       const formData = new FormData();
       formData.append("recipeName", recipeName);
       formData.append("isVegetarian", String(isVegetarian));
+      if (smartPreferences) {
+        formData.append(
+          "smartPreferences",
+          JSON.stringify(smartPreferences)
+        );
+      }
       fetchRecipe(formData);
     }
-  }, [isMounted, recipeName, isVegetarian, recipe]);
+  }, [isMounted, recipeName, isVegetarian, recipe, smartPreferences,searchParams]);
 
   // Update recipe when data arrives
   useEffect(() => {
@@ -348,7 +403,7 @@ function RecipeContent() {
           {/* Left Column - Ingredients & Nutrition */}
           <div className="lg:col-span-1 space-y-6">
             {/* Ingredients */}
-            <div className="bg-white p-6 border-2 border-stone-200 lg:sticky lg:top-24">
+            <div ref={ingredientsRef} className="bg-white p-6 border-2 border-stone-200 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto no-scrollbar">
               <h2 className="text-2xl font-bold text-stone-900 mb-4 flex items-center gap-2">
                 <ChefHat className="w-6 h-6 text-orange-600" />
                 Ingredients

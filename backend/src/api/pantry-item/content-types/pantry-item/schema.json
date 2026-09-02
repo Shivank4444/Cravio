@@ -19,7 +19,7 @@
       "type": "string"
     },
     "imageUrl": {
-      "type": "string"
+      "type": "text"
     },
     "owner": {
       "type": "relation",

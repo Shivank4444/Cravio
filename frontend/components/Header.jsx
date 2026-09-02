@@ -46,6 +46,13 @@ const Header = async() => {
                     <Refrigerator className="w-4 h-4" />
                     My Pantry
                 </Link>
+                <Link
+                    href="/planner"
+                    className="hover:text-orange-600 transition-colors flex gap-1.5 items-center"
+                >
+                    <Sparkles className="w-4 h-4" />
+                    Smart Planner
+                </Link>
             </div>
 
             {/* Action Buttons */}

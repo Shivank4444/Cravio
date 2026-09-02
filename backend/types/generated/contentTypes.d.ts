@@ -494,7 +494,7 @@ export interface ApiPantryItemPantryItem extends Struct.CollectionTypeSchema {
     createdAt: Schema.Attribute.DateTime;
     createdBy: Schema.Attribute.Relation<'oneToOne', 'admin::user'> &
       Schema.Attribute.Private;
-    imageUrl: Schema.Attribute.String;
+    imageUrl: Schema.Attribute.Text;
     locale: Schema.Attribute.String & Schema.Attribute.Private;
     localizations: Schema.Attribute.Relation<
       'oneToMany',
@@ -563,7 +563,7 @@ export interface ApiRecipeRecipe extends Struct.CollectionTypeSchema {
       ]
     >;
     description: Schema.Attribute.Blocks;
-    imageUrl: Schema.Attribute.String;
+    imageUrl: Schema.Attribute.Text;
     ingredients: Schema.Attribute.JSON & Schema.Attribute.Required;
     instructions: Schema.Attribute.JSON & Schema.Attribute.Required;
     isPublic: Schema.Attribute.Boolean &

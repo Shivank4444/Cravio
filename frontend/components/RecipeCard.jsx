@@ -1,8 +1,8 @@
-import Link from "next/link";
-import Image from "next/image";
-import { Clock, Users, ChefHat } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import Link from 'next/link';
+import Image from 'next/image';
+import { Clock, Users, ChefHat } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import {
   Card,
   CardContent,
@@ -10,9 +10,9 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-} from "@/components/ui/card";
+} from '@/components/ui/card';
 
-export default function RecipeCard({ recipe, variant = "default" }) {
+export default function RecipeCard({ recipe, variant = 'default' }) {
   // Handle different recipe data structures
   const getRecipeData = () => {
     // For MealDB recipes (category/cuisine pages)
@@ -65,7 +65,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
   const data = getRecipeData();
 
   // Variant: grid (for category/cuisine pages with images)
-  if (variant === "grid") {
+  if (variant === 'grid') {
     return (
       <Link href={data.href}>
         <Card className="rounded-none overflow-hidden border-stone-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 cursor-pointer group pt-0">
@@ -83,9 +83,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
               {/* Hover Overlay */}
               <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity">
                 <div className="absolute bottom-0 left-0 right-0 p-4">
-                  <p className="text-white text-sm font-medium">
-                    Click to view recipe
-                  </p>
+                  <p className="text-white text-sm font-medium">Click to view recipe</p>
                 </div>
               </div>
             </div>
@@ -109,7 +107,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
   }
 
   // Variant: pantry (for AI-generated suggestions with match percentage)
-  if (variant === "pantry") {
+  if (variant === 'pantry') {
     return (
       <Card className="rounded-none border-stone-200 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden">
         {/* Image at top (if available) */}
@@ -128,10 +126,10 @@ export default function RecipeCard({ recipe, variant = "default" }) {
                 <Badge
                   className={`${
                     data.matchPercentage >= 90
-                      ? "bg-green-600"
-                      : data.matchPercentage >= 75
-                      ? "bg-orange-600"
-                      : "bg-stone-600"
+                      ? 'bg-green-600'
+                      : data.matchPercentage >= 70
+                        ? 'bg-orange-600'
+                        : 'bg-orange-300'
                   } text-white text-lg px-3 py-1.5 shadow-lg`}
                 >
                   {data.matchPercentage}% Match
@@ -146,18 +144,12 @@ export default function RecipeCard({ recipe, variant = "default" }) {
             <div className="flex-1">
               <div className="flex flex-wrap gap-2 mb-3">
                 {data.cuisine && (
-                  <Badge
-                    variant="outline"
-                    className="text-orange-600 border-orange-200 capitalize"
-                  >
+                  <Badge variant="outline" className="text-orange-600 border-orange-200 capitalize">
                     {data.cuisine}
                   </Badge>
                 )}
                 {data.category && (
-                  <Badge
-                    variant="outline"
-                    className="text-stone-600 border-stone-200 capitalize"
-                  >
+                  <Badge variant="outline" className="text-stone-600 border-stone-200 capitalize">
                     {data.category}
                   </Badge>
                 )}
@@ -169,10 +161,10 @@ export default function RecipeCard({ recipe, variant = "default" }) {
                 <Badge
                   className={`${
                     data.matchPercentage >= 90
-                      ? "bg-green-600"
+                      ? 'bg-green-600'
                       : data.matchPercentage >= 75
-                      ? "bg-orange-600"
-                      : "bg-stone-600"
+                        ? 'bg-orange-600'
+                        : 'bg-orange-300'
                   } text-white text-lg px-3 py-1`}
                 >
                   {data.matchPercentage}%
@@ -200,11 +192,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
               {(data.prepTime || data.cookTime) && (
                 <div className="flex items-center gap-1">
                   <Clock className="w-4 h-4" />
-                  <span>
-                    {parseInt(data.prepTime || 0) +
-                      parseInt(data.cookTime || 0)}{" "}
-                    mins
-                  </span>
+                  <span>{parseInt(data.prepTime || 0) + parseInt(data.cookTime || 0)} mins</span>
                 </div>
               )}
               {data.servings && (
@@ -219,9 +207,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
           {/* Missing Ingredients */}
           {data.missingIngredients && data.missingIngredients.length > 0 && (
             <div className="p-4 bg-orange-50 border border-orange-100">
-              <h4 className="text-sm font-semibold text-orange-900 mb-2">
-                You&apos;ll need:
-              </h4>
+              <h4 className="text-sm font-semibold text-orange-900 mb-2">You&apos;ll need:</h4>
               <div className="flex flex-wrap gap-2">
                 {data.missingIngredients.map((ingredient, i) => (
                   <Badge
@@ -250,7 +236,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
   }
 
   // Variant: list (for saved recipes, search results)
-  if (variant === "list") {
+  if (variant === 'list') {
     return (
       <Link href={data.href}>
         <Card className="rounded-none border-stone-200 hover:shadow-lg hover:border-orange-200 transition-all cursor-pointer group overflow-hidden py-0">
@@ -286,10 +272,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
                     </Badge>
                   )}
                   {data.category && (
-                    <Badge
-                      variant="outline"
-                      className="text-stone-600 border-stone-200 capitalize"
-                    >
+                    <Badge variant="outline" className="text-stone-600 border-stone-200 capitalize">
                       {data.category}
                     </Badge>
                   )}
@@ -300,9 +283,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
                 </CardTitle>
 
                 {data.description && (
-                  <CardDescription className="line-clamp-2">
-                    {data.description}
-                  </CardDescription>
+                  <CardDescription className="line-clamp-2">{data.description}</CardDescription>
                 )}
               </CardHeader>
 
@@ -313,9 +294,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
                       <div className="flex items-center gap-1">
                         <Clock className="w-4 h-4" />
                         <span>
-                          {parseInt(data.prepTime || 0) +
-                            parseInt(data.cookTime || 0)}{" "}
-                          mins
+                          {parseInt(data.prepTime || 0) + parseInt(data.cookTime || 0)} mins
                         </span>
                       </div>
                     )}
@@ -353,9 +332,7 @@ export default function RecipeCard({ recipe, variant = "default" }) {
         <CardHeader>
           <CardTitle className="text-lg">{data.title}</CardTitle>
           {data.description && (
-            <CardDescription className="line-clamp-2">
-              {data.description}
-            </CardDescription>
+            <CardDescription className="line-clamp-2">{data.description}</CardDescription>
           )}
         </CardHeader>
       </Card>

@@ -104,6 +104,9 @@ export async function getOrGenerateRecipe(formData) {
     const cookieStore = await cookies();
     const isVegetarian = cookieStore.get("vegMode")?.value === "true";
 
+    const smartPreferences = formData.get("smartPreferences");
+    const preferences = smartPreferences ? JSON.parse(smartPreferences) : null;
+
     // Normalize the title (e.g., "apple cake" → "Apple Cake")
     const normalizedTitle = normalizeTitle(recipeName);
     console.log('🔍 Searching for recipe:', normalizedTitle);
@@ -172,11 +175,66 @@ export async function getOrGenerateRecipe(formData) {
     `
       : "";
 
+    const smartPlannerInstructions = preferences
+      ? `
+    SMART PLANNER PREFERENCES
+
+    Servings: ${preferences.servings}
+    Goals: ${preferences.goals?.join(", ") || "None"}
+    Mood: ${preferences.mood?.join(", ") || "None"}
+    Dietary preference: ${preferences.dietaryPreference || "None"}
+    Allergies: ${preferences.allergies?.join(", ") || "None"}
+    Disliked ingredients: ${preferences.dislikes?.join(", ") || "None"}
+    Wellness goals: ${preferences.wellnessGoals?.join(", ") || "None"}
+
+    Budget: ₹${preferences.budget?.amount || "Not specified"} per ${
+        preferences.budget?.type || "meal"
+      }
+
+    Cooking time preference: ${
+        preferences.cookingTime || "Not specified"
+      }
+
+    Cooking difficulty: ${
+        preferences.cookingDifficulty || "Not specified"
+      }
+
+    Use pantry ingredients: ${preferences.usePantry}
+    Prioritize pantry ingredients: ${preferences.prioritizePantry}
+    Prioritize expiring ingredients: ${preferences.prioritizeExpiring}
+
+    REQUIREMENTS:
+
+    - Generate exactly ${preferences.servings} servings.
+    - Calculate all ingredient quantities for exactly ${preferences.servings} servings.
+    - Keep the total cooking time consistent with "${preferences.cookingTime}".
+    - Match the recipe difficulty to "${preferences.cookingDifficulty}".
+    - Respect the "${preferences.dietaryPreference}" dietary preference.
+    - Do not include allergies: ${
+        preferences.allergies?.join(", ") || "None"
+      }.
+    - Do not include disliked ingredients: ${
+        preferences.dislikes?.join(", ") || "None"
+      }.
+    - Consider the user's goals: ${
+        preferences.goals?.join(", ") || "None"
+      }.
+    - Consider the user's wellness goals: ${
+        preferences.wellnessGoals?.join(", ") || "None"
+      }.
+    - Keep the recipe reasonably within ₹${
+        preferences.budget?.amount || "Not specified"
+      } per ${preferences.budget?.type || "meal"}.
+    `
+      : ""; 
+
 
     const prompt = `
       You are a professional chef and recipe expert. Generate a detailed recipe for: "${normalizedTitle}"
 
       ${vegetarianInstruction}
+
+      ${smartPlannerInstructions}
 
       CRITICAL: The "title" field MUST be EXACTLY: "${normalizedTitle}" (no changes, no additions like "Classic" or "Easy")
 
